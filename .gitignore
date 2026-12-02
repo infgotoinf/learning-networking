@@ -1,0 +1,11 @@
+# Build folder
+build
+
+# Cache
+.cache
+
+# Debugger
+.gdb_history
+
+# NixOS
+.direnv
