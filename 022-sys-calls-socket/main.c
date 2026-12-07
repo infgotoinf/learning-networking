@@ -17,7 +17,7 @@ int main(void)
     hints.ai_socktype = SOCK_STREAM;
 
     int status;
-    if ((status = getaddrinfo("www.example.com", "http", &hints, &res)) != 0) {
+    if ((status = getaddrinfo("google.com", "http", &hints, &res)) != 0) {
         fprintf(stderr, "getaddrinfo: %s\n", gai_strerror(status));
         return 1;
     }
@@ -32,11 +32,32 @@ int main(void)
     // assuming the first one is good (like many of these examples do).
     // See the section on client/server for real examples.
 
-    int s = socket(res->ai_family, res->ai_socktype, res->ai_protocol);
-    if (s == -1)
+    memset(&hints, 0, sizeof hints);
+    hints.ai_family = AF_UNSPEC;  // use IPv4 or IPv6, whichever
+    hints.ai_socktype = SOCK_STREAM;
+    hints.ai_flags = AI_PASSIVE;     // fill in my IP for me
+
+    if ((status = getaddrinfo(NULL, "3490", &hints, &res)) != 0) {
+        fprintf(stderr, "getaddrinfo: %s\n", gai_strerror(status));
+        return 1;
+    }
+
+    int sockfd = socket(res->ai_family, res->ai_socktype, res->ai_protocol);
+    if (sockfd == -1)
     {
         fprintf(stderr, "Couldn't create socket\n");
         return 3;
     }
+
+    if (bind(sockfd, res->ai_addr, res->ai_addrlen) == -1)
+    {
+        fprintf(stderr, "Couldn't bind\n");
+        return 4;
+    }
+
+    int yes = 1;
+    // lose the pesky "Address already in use" error message
+    setsockopt(sockfd, SOL_SOCKET, SO_REUSEADDR, &yes, sizeof yes);
+
     return 0;
 }
