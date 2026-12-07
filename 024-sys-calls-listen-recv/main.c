@@ -8,6 +8,9 @@
 #include <netdb.h>
 #include <stdio.h>
 #include <string.h>
+#include <unistd.h>
+#include <arpa/inet.h>
+
 
 // Number of max connections
 #define LISTEN_BACKLOG 10
@@ -64,8 +67,34 @@ int main(void)
          fprintf(stderr, "Couldn't recv\n");
          return 6;
     }
+    // You can use recvfrom with UDP if don't want to connect
+    // int recvfrom(int sockfd, void *buf, int len, unsigned int flags,
+    //              struct sockaddr *from, int *fromlen);
 
-    printf("Message recieved: %s\n", msg);
+
+    if (getpeername(client_fd, (struct sockaddr *)&client_addr, &client_addr_size) == -1) {
+        perror("getpeername");
+        return 7;
+    }
+
+    void *addr;
+    // if (client_addr.ai_family == AF_INET) { // IPv4
+        addr = &(((struct sockaddr_in *)&client_addr)->sin_addr);
+    // } else { // IPv6
+    //     addr = &(((struct sockaddr_in6 *)&client_addr)->sin6_addr);
+    // }
+
+    char ipstr[INET6_ADDRSTRLEN];
+    inet_ntop(AF_INET, addr, ipstr, sizeof ipstr);
+    printf("Message recieved from %s: %s\n", ipstr, msg);
+
+    close(sockfd);
+    close(client_fd);
+    // or
+    // int shutdown(int sockfd, int how);
+    // 0 Further receives are disallowed
+    // 1 Further sends are disallowed
+    // 2 Further sends and receives are disallowed (like close())
 
     return 0;
 }
